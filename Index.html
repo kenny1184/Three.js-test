@@ -1,0 +1,693 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Banter Infinite World</title>
+
+<style>
+
+body{
+  margin:0;
+  overflow:hidden;
+  background:black;
+  font-family:Arial;
+}
+
+#hud{
+  position:absolute;
+  top:10px;
+  left:10px;
+  color:white;
+  background:rgba(0,0,0,.5);
+  padding:12px;
+  border-radius:12px;
+  z-index:10;
+}
+
+canvas{
+  display:block;
+}
+
+</style>
+</head>
+<body>
+
+<div id="hud">
+<h2>Banter Infinite World</h2>
+<p>WASD = Move</p>
+<p>Click = Mouse Lock</p>
+<p>E = Teleport</p>
+<p>Collect Orbs</p>
+<div id="score">Score: 0</div>
+</div>
+
+<script type="module">
+
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160/build/three.module.js';
+
+import { PointerLockControls }
+from 'https://cdn.jsdelivr.net/npm/three@0.160/examples/jsm/controls/PointerLockControls.js';
+
+////////////////////////////////////////////////////////////
+// BASIC
+////////////////////////////////////////////////////////////
+
+const scene = new THREE.Scene();
+
+scene.fog = new THREE.FogExp2(0x050510,0.008);
+
+const camera = new THREE.PerspectiveCamera(
+75,
+window.innerWidth/window.innerHeight,
+0.1,
+5000
+);
+
+const renderer = new THREE.WebGLRenderer({
+antialias:true
+});
+
+renderer.setSize(
+window.innerWidth,
+window.innerHeight
+);
+
+renderer.shadowMap.enabled=true;
+
+document.body.appendChild(renderer.domElement);
+
+////////////////////////////////////////////////////////////
+// LIGHTING
+////////////////////////////////////////////////////////////
+
+const ambient = new THREE.AmbientLight(
+0xaa88ff,
+1.3
+);
+
+scene.add(ambient);
+
+const moon = new THREE.DirectionalLight(
+0x66ccff,
+2
+);
+
+moon.position.set(100,200,100);
+
+moon.castShadow=true;
+
+scene.add(moon);
+
+////////////////////////////////////////////////////////////
+// CONTROLS
+////////////////////////////////////////////////////////////
+
+const controls = new PointerLockControls(
+camera,
+document.body
+);
+
+document.body.addEventListener('click',()=>{
+controls.lock();
+});
+
+scene.add(controls.getObject());
+
+camera.position.set(0,6,20);
+
+////////////////////////////////////////////////////////////
+// MOVEMENT
+////////////////////////////////////////////////////////////
+
+const move={
+forward:false,
+back:false,
+left:false,
+right:false
+};
+
+const velocity=new THREE.Vector3();
+const direction=new THREE.Vector3();
+
+window.addEventListener('keydown',(e)=>{
+
+switch(e.code){
+
+case 'KeyW':
+move.forward=true;
+break;
+
+case 'KeyS':
+move.back=true;
+break;
+
+case 'KeyA':
+move.left=true;
+break;
+
+case 'KeyD':
+move.right=true;
+break;
+
+case 'KeyE':
+teleport();
+break;
+
+}
+
+});
+
+window.addEventListener('keyup',(e)=>{
+
+switch(e.code){
+
+case 'KeyW':
+move.forward=false;
+break;
+
+case 'KeyS':
+move.back=false;
+break;
+
+case 'KeyA':
+move.left=false;
+break;
+
+case 'KeyD':
+move.right=false;
+break;
+
+}
+
+});
+
+////////////////////////////////////////////////////////////
+// FLOOR
+////////////////////////////////////////////////////////////
+
+const floorGeo = new THREE.PlaneGeometry(
+4000,
+4000
+);
+
+const floorMat = new THREE.MeshStandardMaterial({
+color:0x111122,
+emissive:0x220044,
+roughness:1
+});
+
+const floor = new THREE.Mesh(
+floorGeo,
+floorMat
+);
+
+floor.rotation.x=-Math.PI/2;
+
+scene.add(floor);
+
+////////////////////////////////////////////////////////////
+// FLOATING ISLANDS
+////////////////////////////////////////////////////////////
+
+const islands=[];
+
+function island(x,y,z,size){
+
+const group=new THREE.Group();
+
+const geo=new THREE.CylinderGeometry(
+size,
+size*1.5,
+size,
+8
+);
+
+const mat=new THREE.MeshStandardMaterial({
+color:0x222244,
+emissive:0x330066,
+roughness:.7
+});
+
+const mesh=new THREE.Mesh(geo,mat);
+
+mesh.castShadow=true;
+
+group.add(mesh);
+
+//////////////////////////////////////////////////////////
+// CRYSTALS
+//////////////////////////////////////////////////////////
+
+for(let i=0;i<15;i++){
+
+const cGeo=new THREE.ConeGeometry(
+0.5,
+2,
+4
+);
+
+const cMat=new THREE.MeshStandardMaterial({
+color:0x00ffff,
+emissive:0x00ffff,
+emissiveIntensity:2
+});
+
+const crystal=new THREE.Mesh(cGeo,cMat);
+
+crystal.position.set(
+(Math.random()-.5)*size,
+1,
+(Math.random()-.5)*size
+);
+
+group.add(crystal);
+
+}
+
+group.position.set(x,y,z);
+
+scene.add(group);
+
+islands.push(group);
+
+}
+
+for(let i=0;i<60;i++){
+
+island(
+(Math.random()-.5)*800,
+Math.random()*120+20,
+(Math.random()-.5)*800,
+Math.random()*10+5
+);
+
+}
+
+////////////////////////////////////////////////////////////
+// CYBER CITY
+////////////////////////////////////////////////////////////
+
+function tower(x,z){
+
+const h=Math.random()*60+10;
+
+const geo=new THREE.BoxGeometry(
+8,
+h,
+8
+);
+
+const mat=new THREE.MeshStandardMaterial({
+color:0x111111,
+emissive:0x2200ff,
+emissiveIntensity:.6,
+metalness:1,
+roughness:.2
+});
+
+const mesh=new THREE.Mesh(geo,mat);
+
+mesh.position.set(x,h/2,z);
+
+mesh.castShadow=true;
+
+scene.add(mesh);
+
+//////////////////////////////////////////////////////////
+// WINDOWS
+//////////////////////////////////////////////////////////
+
+for(let y=2;y<h;y+=4){
+
+const wGeo=new THREE.BoxGeometry(
+0.5,
+0.5,
+0.2
+);
+
+const wMat=new THREE.MeshBasicMaterial({
+color:0x00ffff
+});
+
+for(let s=-1;s<=1;s+=2){
+
+const light=new THREE.Mesh(
+wGeo,
+wMat
+);
+
+light.position.set(
+x+4.1*s,
+y,
+z
+);
+
+scene.add(light);
+
+}
+
+}
+
+}
+
+for(let i=0;i<120;i++){
+
+tower(
+(Math.random()-.5)*600,
+(Math.random()-.5)*600
+);
+
+}
+
+////////////////////////////////////////////////////////////
+// COLLECTIBLES
+////////////////////////////////////////////////////////////
+
+let score=0;
+
+const scoreDiv=document.getElementById('score');
+
+const collectibles=[];
+
+function collectible(x,y,z){
+
+const geo=new THREE.IcosahedronGeometry(1,0);
+
+const mat=new THREE.MeshBasicMaterial({
+color:0xff00ff
+});
+
+const mesh=new THREE.Mesh(geo,mat);
+
+mesh.position.set(x,y,z);
+
+scene.add(mesh);
+
+const light=new THREE.PointLight(
+0xff00ff,
+10,
+40
+);
+
+light.position.copy(mesh.position);
+
+scene.add(light);
+
+collectibles.push({
+mesh,
+light,
+taken:false
+});
+
+}
+
+for(let i=0;i<40;i++){
+
+collectible(
+(Math.random()-.5)*700,
+Math.random()*80+5,
+(Math.random()-.5)*700
+);
+
+}
+
+////////////////////////////////////////////////////////////
+// PARTICLES
+////////////////////////////////////////////////////////////
+
+const pGeo=new THREE.BufferGeometry();
+
+const count=7000;
+
+const pos=[];
+
+for(let i=0;i<count;i++){
+
+pos.push((Math.random()-.5)*2000);
+pos.push(Math.random()*400);
+pos.push((Math.random()-.5)*2000);
+
+}
+
+pGeo.setAttribute(
+'position',
+new THREE.Float32BufferAttribute(pos,3)
+);
+
+const pMat=new THREE.PointsMaterial({
+color:0x66ccff,
+size:.7
+});
+
+const particles=new THREE.Points(
+pGeo,
+pMat
+);
+
+scene.add(particles);
+
+////////////////////////////////////////////////////////////
+// SKY
+////////////////////////////////////////////////////////////
+
+const skyGeo=new THREE.SphereGeometry(
+3000,
+32,
+32
+);
+
+const skyMat=new THREE.MeshBasicMaterial({
+color:0x050510,
+side:THREE.BackSide
+});
+
+const sky=new THREE.Mesh(
+skyGeo,
+skyMat
+);
+
+scene.add(sky);
+
+////////////////////////////////////////////////////////////
+// PORTALS
+////////////////////////////////////////////////////////////
+
+const portals=[];
+
+function portal(x,y,z,color){
+
+const geo=new THREE.TorusGeometry(
+4,
+1,
+16,
+100
+);
+
+const mat=new THREE.MeshBasicMaterial({
+color
+});
+
+const mesh=new THREE.Mesh(
+geo,
+mat
+);
+
+mesh.position.set(x,y,z);
+
+mesh.rotation.x=Math.PI/2;
+
+scene.add(mesh);
+
+portals.push(mesh);
+
+}
+
+portal(0,10,0,0xff00ff);
+portal(100,20,-100,0x00ffff);
+portal(-120,15,80,0xffff00);
+
+////////////////////////////////////////////////////////////
+// TELEPORT
+////////////////////////////////////////////////////////////
+
+function teleport(){
+
+const random=islands[
+Math.floor(
+Math.random()*islands.length
+)
+];
+
+camera.position.set(
+random.position.x,
+random.position.y+10,
+random.position.z
+);
+
+}
+
+////////////////////////////////////////////////////////////
+// ANIMATION
+////////////////////////////////////////////////////////////
+
+const clock=new THREE.Clock();
+
+function animate(){
+
+requestAnimationFrame(animate);
+
+const delta=clock.getDelta();
+
+velocity.x-=velocity.x*10*delta;
+velocity.z-=velocity.z*10*delta;
+
+direction.z=
+Number(move.forward)
+-
+Number(move.back);
+
+direction.x=
+Number(move.right)
+-
+Number(move.left);
+
+direction.normalize();
+
+const speed=120;
+
+if(move.forward||move.back){
+
+velocity.z-=
+direction.z
+*
+speed
+*
+delta;
+
+}
+
+if(move.left||move.right){
+
+velocity.x-=
+direction.x
+*
+speed
+*
+delta;
+
+}
+
+controls.moveRight(-velocity.x*delta);
+
+controls.moveForward(-velocity.z*delta);
+
+//////////////////////////////////////////////////////////
+// ISLAND ANIMATION
+//////////////////////////////////////////////////////////
+
+islands.forEach((i,n)=>{
+
+i.position.y+=
+Math.sin(Date.now()*.001+n)
+*.01;
+
+i.rotation.y+=0.001;
+
+});
+
+//////////////////////////////////////////////////////////
+// PARTICLES
+//////////////////////////////////////////////////////////
+
+particles.rotation.y+=0.0003;
+
+//////////////////////////////////////////////////////////
+// PORTALS
+//////////////////////////////////////////////////////////
+
+portals.forEach((p,i)=>{
+
+p.rotation.z+=0.01;
+
+});
+
+//////////////////////////////////////////////////////////
+// COLLECTIBLES
+//////////////////////////////////////////////////////////
+
+collectibles.forEach((c,i)=>{
+
+if(c.taken)return;
+
+c.mesh.rotation.y+=0.02;
+
+c.mesh.position.y+=
+Math.sin(Date.now()*.003+i)
+*.01;
+
+c.light.position.copy(c.mesh.position);
+
+const dist=
+camera.position.distanceTo(
+c.mesh.position
+);
+
+if(dist<4){
+
+c.taken=true;
+
+scene.remove(c.mesh);
+scene.remove(c.light);
+
+score++;
+
+scoreDiv.innerHTML=
+'Score: '+score;
+
+}
+
+});
+
+//////////////////////////////////////////////////////////
+// COLOR SHIFT
+//////////////////////////////////////////////////////////
+
+const hue=
+(Date.now()*0.00002)%1;
+
+scene.fog.color.setHSL(
+hue,
+0.5,
+0.08
+);
+
+renderer.render(scene,camera);
+
+}
+
+animate();
+
+////////////////////////////////////////////////////////////
+// RESIZE
+////////////////////////////////////////////////////////////
+
+window.addEventListener('resize',()=>{
+
+camera.aspect=
+window.innerWidth/window.innerHeight;
+
+camera.updateProjectionMatrix();
+
+renderer.setSize(
+window.innerWidth,
+window.innerHeight
+);
+
+});
+
+</script>
+
+</body>
+</html>
